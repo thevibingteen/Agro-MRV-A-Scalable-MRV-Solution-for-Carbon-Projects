@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro-MRV: Scalable Carbon Project Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-gray-800/50 backdrop-blur-sm shadow-lg sticky top-0 z-50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <svg class="h-8 w-8 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7.014A8.002 8.002 0 0117.657 18.657z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 14.121A3 3 0 1014.12 9.88a3 3 0 00-4.242 4.242z" />
+                        </svg>
+                        <span class="ml-3 text-xl font-semibold text-white">Agro-MRV</span>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-4">
+                            <a href="#dashboard" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+                            <a href="#projects" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Projects</a>
+                            <a href="#data-entry" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Data Entry</a>
+                            <a href="#reports" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Reports</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="mb-12">
+                <h1 class="text-3xl font-bold text-green-400 mb-6">Project Dashboard</h1>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Total Carbon Sequestered -->
+                    <div class="glassmorphism rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-lg font-medium text-gray-300">Total Carbon Sequestered</h2>
+                        <p id="total-carbon" class="text-4xl font-bold text-white mt-2">0 <span class="text-xl text-gray-400">tCO₂e</span></p>
+                        <p class="text-sm text-green-400 mt-1">Real-time data</p>
+                    </div>
+                    <!-- Active Projects -->
+                    <div class="glassmorphism rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-lg font-medium text-gray-300">Active Projects</h2>
+                        <p id="active-projects" class="text-4xl font-bold text-white mt-2">0</p>
+                        <p class="text-sm text-gray-400 mt-1">From Firestore</p>
+                    </div>
+                    <!-- Farmers Engaged -->
+                    <div class="glassmorphism rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-lg font-medium text-gray-300">Farmers Engaged</h2>
+                        <p id="farmers-engaged" class="text-4xl font-bold text-white mt-2">0</p>
+                         <p class="text-sm text-green-400 mt-1">Across all projects</p>
+                    </div>
+                    <!-- Credits Issued -->
+                    <div class="glassmorphism rounded-lg p-6 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-lg font-medium text-gray-300">Credits Issued</h2>
+                        <p id="credits-issued" class="text-4xl font-bold text-white mt-2">0</p>
+                        <p class="text-sm text-gray-400 mt-1">Pending: 0</p>
+                    </div>
+                </div>
+                <div class="mt-8 glassmorphism rounded-lg p-6">
+                    <h3 class="text-xl font-semibold mb-4">Carbon Sequestration Trend</h3>
+                    <canvas id="carbonTrendChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Projects Section -->
+            <section id="projects" class="mb-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-green-400">Carbon Projects</h2>
+                    <button id="add-project-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Add New Project</button>
+                </div>
+                <div class="glassmorphism rounded-lg overflow-hidden">
+                    <table class="min-w-full">
+                        <thead class="bg-gray-800/50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Project Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Type</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Location</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Est. Credits (tCO₂e)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projects-table-body" class="divide-y divide-gray-700">
+                           <!-- Dynamic content will be inserted here -->
+                           <tr><td colspan="5" class="text-center py-10 text-gray-400">Loading projects...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Data Entry Section -->
+            <section id="data-entry" class="mb-12">
+                <h2 class="text-2xl font-bold text-green-400 mb-6">Farmer Data Collection</h2>
+                <div class="glassmorphism rounded-lg p-8">
+                    <form id="data-entry-form">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="project-select" class="block text-sm font-medium text-gray-300">Select Project</label>
+                                <select id="project-select" name="projectId" required class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white">
+                                    <option value="">Loading projects...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="farmer-id" class="block text-sm font-medium text-gray-300">Farmer ID / Aadhaar</label>
+                                <input type="text" id="farmer-id" name="farmerId" required class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white" placeholder="Enter Farmer ID">
+                            </div>
+                            <div>
+                                <label for="data-type" class="block text-sm font-medium text-gray-300">Data Type</label>
+                                <select id="data-type" name="dataType" required class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white">
+                                    <option>Tree Planting</option>
+                                    <option>Biomass Measurement</option>
+                                    <option>Water Level (Rice)</option>
+                                    <option>Soil Sample</option>
+                                </select>
+                            </div>
+                             <div>
+                                <label for="value" class="block text-sm font-medium text-gray-300">Value</label>
+                                <input type="text" id="value" name="value" required class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white" placeholder="e.g., 50 (trees) or 15 (cm)">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-300">Evidence Upload (Photo/Geo-tagged)</label>
+                                <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-600 border-dashed rounded-md">
+                                    <div class="space-y-1 text-center">
+                                        <svg class="mx-auto h-12 w-12 text-gray-500" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                        <div class="flex text-sm text-gray-400">
+                                            <label for="file-upload" class="relative cursor-pointer bg-gray-800 rounded-md font-medium text-green-400 hover:text-green-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-gray-900 focus-within:ring-green-500">
+                                                <span>Upload a file</span>
+                                                <input id="file-upload" name="file-upload" type="file" class="sr-only">
+                                            </label>
+                                            <p class="pl-1">or drag and drop</p>
+                                        </div>
+                                        <p id="file-upload-filename" class="text-xs text-gray-500">PNG, JPG up to 10MB</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6 text-right">
+                             <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 disabled:opacity-50">Submit Data</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            
+            <!-- Reports Section -->
+            <section id="reports">
+                 <h2 class="text-2xl font-bold text-green-400 mb-6">Verification & Reporting</h2>
+                <div class="glassmorphism rounded-lg p-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-xl font-semibold mb-4">Generate Report</h3>
+                             <form>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label for="report-project" class="block text-sm font-medium text-gray-300">Select Project</label>
+                                        <select id="report-project" class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white">
+                                            <option>All Projects</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="report-range" class="block text-sm font-medium text-gray-300">Date Range</label>
+                                        <input type="date" id="report-range" class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white">
+                                    </div>
+                                    <div>
+                                        <label for="report-format" class="block text-sm font-medium text-gray-300">Format</label>
+                                        <select id="report-format" class="mt-1 block w-full bg-gray-800 border border-gray-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm text-white">
+                                            <option>PDF</option>
+                                            <option>CSV</option>
+                                        </select>
+                                    </div>
+                                    <button class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Download Report</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-4">Automated Verification Log</h3>
+                            <div class="h-64 overflow-y-auto bg-gray-800/50 p-4 rounded-md border border-gray-700 no-scrollbar">
+                                <p class="text-sm text-gray-400 font-mono">[...] Connecting to verification service...</p>
+                                <p class="text-sm text-green-400 font-mono">[...] Service connected. Awaiting data batches.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-gray-800/50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-gray-400 text-sm">
+                &copy; 2024 Agro-MRV. A Hackathon Project for Scalable Carbon Solutions.
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Add Project Modal -->
+    <div id="add-project-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+        <div class="glassmorphism rounded-lg p-8 w-full max-w-md mx-4">
+            <h2 class="text-2xl font-bold text-green-400 mb-6">Add New Carbon Project</h2>
+            <form id="add-project-form">
+                <div class="space-y-4">
+                    <input type="text" name="name" placeholder="Project Name" required class="block w-full bg-gray-800 border border-gray-600 rounded-md py-2 px-3 text-white focus:outline-none focus:ring-green-500 focus:border-green-500">
+                    <select name="type" required class="block w-full bg-gray-800 border border-gray-600 rounded-md py-2 px-3 text-white focus:outline-none focus:ring-green-500 focus:border-green-500">
+                        <option value="Agroforestry">Agroforestry</option>
+                        <option value="Rice (AWD)">Rice (AWD)</option>
+                    </select>
+                    <input type="text" name="location" placeholder="Location (e.g., West Bengal)" required class="block w-full bg-gray-800 border border-gray-600 rounded-md py-2 px-3 text-white focus:outline-none focus:ring-green-500 focus:border-green-500">
+                    <input type="number" name="credits" placeholder="Estimated Credits (tCO₂e)" required class="block w-full bg-gray-800 border border-gray-600 rounded-md py-2 px-3 text-white focus:outline-none focus:ring-green-500 focus:border-green-500">
+                     <input type="number" name="farmers" placeholder="Number of Farmers" required class="block w-full bg-gray-800 border border-gray-600 rounded-md py-2 px-3 text-white focus:outline-none focus:ring-green-500 focus:border-green-500">
+                </div>
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button type="button" id="cancel-project-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Cancel</button>
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Save Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Notification Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg transition-opacity duration-300">
+        <p>Notification message</p>
+    </div>
+
+    <script type="module">
+        // Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // --- Your web app's Firebase configuration ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyAiMRn8HDNLbAIjwst9VutjiQ-wd94_tA0",
+            authDomain: "agro-mrv-hackathon.firebaseapp.com",
+            projectId: "agro-mrv-hackathon",
+            storageBucket: "agro-mrv-hackathon.appspot.com",
+            messagingSenderId: "639643902494",
+            appId: "1:639643902494:web:ed37dab930fd80d71c440f",
+            measurementId: "G-JLLS23JK7X"
+        };
+
+        const appId = 'agro-mrv-hackathon';
+
+        // --- Initialize Firebase ---
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        let currentUser = null;
+        let carbonTrendChart;
+
+        // --- Authentication ---
+        // Simplified for deployment: Automatically sign in anonymously
+        signInAnonymously(auth)
+            .then((userCredential) => {
+                currentUser = userCredential.user;
+                console.log("User signed in anonymously:", currentUser.uid);
+                // Once authenticated, fetch all necessary data
+                fetchProjects();
+                fetchDataEntriesForChart();
+            })
+            .catch((error) => {
+                console.error("Anonymous sign-in failed:", error);
+            });
+        
+        // --- UI Elements ---
+        const projectsTableBody = document.getElementById('projects-table-body');
+        const projectSelect = document.getElementById('project-select');
+        const reportProjectSelect = document.getElementById('report-project');
+        const addProjectModal = document.getElementById('add-project-modal');
+        const addProjectBtn = document.getElementById('add-project-btn');
+        const cancelProjectBtn = document.getElementById('cancel-project-btn');
+        const addProjectForm = document.getElementById('add-project-form');
+        const dataEntryForm = document.getElementById('data-entry-form');
+        const fileUploadInput = document.getElementById('file-upload');
+        const fileUploadFilename = document.getElementById('file-upload-filename');
+        const toast = document.getElementById('toast');
+
+        // --- Toast Notification ---
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.classList.remove('hidden', 'bg-green-500', 'bg-red-500');
+            toast.classList.add(isError ? 'bg-red-500' : 'bg-green-500');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- Modal Handling ---
+        addProjectBtn.addEventListener('click', () => addProjectModal.classList.remove('hidden'));
+        cancelProjectBtn.addEventListener('click', () => addProjectModal.classList.add('hidden'));
+        addProjectModal.addEventListener('click', (e) => {
+            if (e.target === addProjectModal) {
+                addProjectModal.classList.add('hidden');
+            }
+        });
+
+        // --- Data Fetching & Rendering ---
+        function fetchProjects() {
+            if (!currentUser) return;
+            // NOTE: For deployment, the path is simplified as there's no shared 'artifacts' concept.
+            const projectsCol = collection(db, `projects`);
+            const q = query(projectsCol, orderBy("name"));
+
+            onSnapshot(q, (snapshot) => {
+                const projects = [];
+                snapshot.forEach(doc => {
+                    projects.push({ id: doc.id, ...doc.data() });
+                });
+                renderProjects(projects);
+                updateDashboard(projects);
+            }, (error) => {
+                console.error("Error fetching projects: ", error);
+                projectsTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-10 text-red-400">Error loading projects. Check Firestore rules.</td></tr>`;
+            });
+        }
+
+        function renderProjects(projects) {
+            // Clear existing content
+            projectsTableBody.innerHTML = '';
+            projectSelect.innerHTML = '<option value="">Select a Project</option>';
+            reportProjectSelect.innerHTML = '<option value="">All Projects</option>';
+
+            if (projects.length === 0) {
+                projectsTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-10 text-gray-400">No projects found. Add one to get started!</td></tr>`;
+                return;
+            }
+
+            projects.forEach(project => {
+                // Populate table
+                const row = document.createElement('tr');
+                const statusColor = project.status === 'Active' ? 'bg-green-900 text-green-300' : (project.status === 'Verification' ? 'bg-yellow-800 text-yellow-300' : 'bg-blue-900 text-blue-300');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">${project.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${project.type}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${project.location}</td>
+                    <td class="px-6 py-4 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">${project.status}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap">${Number(project.credits).toLocaleString()}</td>
+                `;
+                projectsTableBody.appendChild(row);
+
+                // Populate select dropdowns
+                const option = document.createElement('option');
+                option.value = project.id;
+                option.textContent = project.name;
+                projectSelect.appendChild(option);
+                reportProjectSelect.appendChild(option.cloneNode(true));
+            });
+        }
+        
+        function updateDashboard(projects) {
+            document.getElementById('active-projects').textContent = projects.filter(p => p.status === 'Active').length;
+            const totalFarmers = projects.reduce((acc, p) => acc + Number(p.farmers || 0), 0);
+            document.getElementById('farmers-engaged').textContent = totalFarmers.toLocaleString();
+            const totalCredits = projects.reduce((acc, p) => acc + Number(p.credits || 0), 0);
+            document.getElementById('total-carbon').innerHTML = `${totalCredits.toLocaleString()} <span class="text-xl text-gray-400">tCO₂e</span>`;
+            // This is a placeholder for issued credits logic
+            document.getElementById('credits-issued').textContent = Math.floor(totalCredits * 0.4).toLocaleString();
+        }
+
+        // --- Data Submission ---
+        addProjectForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("Authentication error. Please refresh.", true);
+                return;
+            }
+            const formData = new FormData(addProjectForm);
+            const newProject = {
+                name: formData.get('name'),
+                type: formData.get('type'),
+                location: formData.get('location'),
+                credits: Number(formData.get('credits')),
+                farmers: Number(formData.get('farmers')),
+                status: 'New',
+                createdAt: serverTimestamp()
+            };
+
+            try {
+                const projectsCol = collection(db, `projects`);
+                await addDoc(projectsCol, newProject);
+                showToast("Project added successfully!");
+                addProjectForm.reset();
+                addProjectModal.classList.add('hidden');
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                showToast("Failed to add project.", true);
+            }
+        });
+
+        fileUploadInput.addEventListener('change', () => {
+             if (fileUploadInput.files.length > 0) {
+                fileUploadFilename.textContent = fileUploadInput.files[0].name;
+            } else {
+                fileUploadFilename.textContent = 'PNG, JPG up to 10MB';
+            }
+        });
+
+        dataEntryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = dataEntryForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const formData = new FormData(dataEntryForm);
+            const file = formData.get('file-upload');
+            let fileUrl = '';
+
+            try {
+                // 1. Upload file if it exists
+                if (file && file.size > 0) {
+                    const storageRef = ref(storage, `evidence/${Date.now()}_${file.name}`);
+                    const snapshot = await uploadBytes(storageRef, file);
+                    fileUrl = await getDownloadURL(snapshot.ref);
+                }
+
+                // 2. Save data to Firestore
+                const dataEntry = {
+                    projectId: formData.get('projectId'),
+                    farmerId: formData.get('farmerId'),
+                    dataType: formData.get('dataType'),
+                    value: formData.get('value'),
+                    evidenceUrl: fileUrl,
+                    createdAt: serverTimestamp()
+                };
+                
+                const dataEntriesCol = collection(db, `data_entries`);
+                await addDoc(dataEntriesCol, dataEntry);
+                
+                showToast("Data submitted successfully!");
+                dataEntryForm.reset();
+                fileUploadFilename.textContent = 'PNG, JPG up to 10MB';
+
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                showToast("Failed to submit data.", true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Data';
+            }
+        });
+
+
+        // --- Chart.js ---
+        function fetchDataEntriesForChart() {
+             if (!currentUser) return;
+            const dataEntriesCol = collection(db, `data_entries`);
+            const q = query(dataEntriesCol, orderBy("createdAt", "desc"));
+
+            onSnapshot(q, (snapshot) => {
+                const entries = [];
+                snapshot.forEach(doc => entries.push(doc.data()));
+                
+                // Process data for chart (example: monthly aggregation)
+                const monthlyData = {};
+                entries.forEach(entry => {
+                    if (entry.createdAt) {
+                        const date = entry.createdAt.toDate();
+                        const month = date.toLocaleString('default', { month: 'short' });
+                        if (!monthlyData[month]) monthlyData[month] = 0;
+                        // Simple aggregation for demo, assuming 'value' is related to carbon
+                        // In a real app, this would be a complex calculation
+                        monthlyData[month] += parseFloat(entry.value) || 0;
+                    }
+                });
+
+                const labels = Object.keys(monthlyData).reverse();
+                const data = Object.values(monthlyData).reverse();
+                
+                renderChart(labels, data);
+            });
+        }
+
+        function renderChart(labels, data) {
+            const ctx = document.getElementById('carbonTrendChart').getContext('2d');
+            if (carbonTrendChart) {
+                carbonTrendChart.destroy();
+            }
+            carbonTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels.length > 0 ? labels : ['Jan', 'Feb', 'Mar'],
+                    datasets: [{
+                        label: 'tCO₂e Sequestered (Proxy Value)',
+                        data: data.length > 0 ? data : [10, 25, 60],
+                        backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                        borderColor: 'rgba(52, 211, 153, 1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: '#d1d5db' }},
+                        x: { grid: { display: false }, ticks: { color: '#d1d5db' }}
+                    },
+                    plugins: { legend: { labels: { color: '#d1d5db' }}}
+                }
+            });
+        }
+        
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderChart([], []); // Initial empty chart
+        });
+
+    </script>
+</body>
+</html>
